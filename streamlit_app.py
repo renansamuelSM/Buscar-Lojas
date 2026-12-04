@@ -1,4 +1,5 @@
 import json
+import html
 import streamlit as st
 import streamlit.components.v1 as components
 
@@ -21,10 +22,30 @@ if loja:
     st.subheader(f"Loja {loja['loja']}")
     for label, field in (("CNPJ", "cnpj"), ("Inscrição estadual", "ie")):
         st.markdown(f"**{label}**")
-        left, right = st.columns([5, 1])
-        left.code(loja[field], language=None)
-        with right:
-            components.html(f'''<button onclick="navigator.clipboard.writeText({json.dumps(loja[field])}).then(()=>{{this.innerText='Copiado ✓'}})" style="margin-top:2px;padding:8px 12px;border:0;border-radius:8px;background:#edf3ff;color:#255bce;font-weight:700;cursor:pointer">Copiar</button>''', height=42)
+        value = loja[field]
+        card = '''
+        <div style="font-family:system-ui,-apple-system,'Segoe UI',sans-serif;display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;box-sizing:border-box;padding:12px 14px;border:1px solid #e5e7eb;border-radius:12px;background:#f8fafc;">
+          <span style="font-size:15px;font-weight:600;letter-spacing:.02em;overflow-wrap:anywhere;color:#17233c;">__VALUE__</span>
+          <button onclick='copyValue(this,__JSON__)' style="flex:none;border:0;border-radius:9px;background:#edf3ff;color:#255bce;padding:9px 13px;font:700 13px system-ui,-apple-system,'Segoe UI',sans-serif;cursor:pointer;">Copiar</button>
+        </div>
+        <script>
+        async function copyValue(button, value) {
+          try {
+            await navigator.clipboard.writeText(value);
+          } catch (error) {
+            const field = document.createElement('textarea');
+            field.value = value;
+            document.body.appendChild(field);
+            field.select();
+            document.execCommand('copy');
+            field.remove();
+          }
+          button.textContent = 'Copiado ✓';
+          setTimeout(() => button.textContent = 'Copiar', 1400);
+        }
+        </script>
+        '''.replace('__VALUE__', html.escape(value)).replace('__JSON__', json.dumps(value, ensure_ascii=False))
+        components.html(card, height=60, scrolling=False)
 elif key:
     st.warning("Nenhuma loja encontrada. Confira o número digitado.")
 st.caption(f"{len(LOJAS)} lojas disponíveis")
